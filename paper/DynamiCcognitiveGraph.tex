@@ -1,0 +1,216 @@
+\documentclass[12pt,a4paper]{ctexart}
+
+% 数学与符号宏包
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathrsfs}                % \mathcal 增强
+\usepackage{bm}                      % 粗体数学
+\usepackage{booktabs}                % 三线表
+\usepackage{enumitem}                % 列表控制
+\usepackage{hyperref}                % 超链接
+
+% 定理类环境（中文）
+\newtheorem{definition}{定义}[section]
+\newtheorem{proposition}{命题}[section]
+\theoremstyle{plain}
+\newtheorem{remark}{注释}[section]
+
+% 自定义运算符
+\DeclareMathOperator{\freq}{freq}
+\DeclareMathOperator{\coh}{coh}
+\DeclareMathOperator{\syn}{syn}
+\DeclareMathOperator{\stab}{stab}
+\DeclareMathOperator{\simf}{sim}
+\DeclareMathOperator{\KW}{KW}
+\DeclareMathOperator{\extract}{extract}
+\DeclareMathOperator{\EventType}{EventType}
+
+\title{\textbf{动态概念生成与认知图扩展的形式化框架}}
+\author{曾铭佳\footnote{本文对应原论文《认知的几何、代数与动力学》中关于认知图动态扩展机制的详细技术说明。}}
+\date{2026 年 5 月 24 日}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+基于原始论文的静态语境假设，本文提出一个认知图的动态扩展机制。
+该机制允许系统在检测到概念压缩与原理迁移现象时，自适应地生成新的概念节点，并将其嵌入原有的认知网络中。
+本文从判断准则、关键词提取策略、初始参数设定三个维度给出严格的形式化描述，并提出四种可选的新增策略以适配不同的认知建模需求。
+随后，我们定义了新节点的关键词继承算法、边权初始化规则及其完整的数据结构记录方式。
+该框架为认知图的自适应生长提供了可计算的理论基础。
+\end{abstract}
+
+\noindent\textbf{关键词：} 认知图论；动态概念生成；概念压缩；原理迁移；形式化框架
+
+\newpage
+
+\section{引言}
+
+在原论文《认知的几何、代数与动力学：基于能耗最小化原理的统一图论模型》中，所有认知活动被假设在单一静态语境中展开。
+为将理论推广至动态语境，必须解决一个核心问题：当系统检测到概念压缩事件或第一性原理迁移事件时，如何自动生成新的概念节点，并将其有机地嵌入原有认知网络。
+本节聚焦于这一“认知图自适应扩展”问题，从事件检测、决策判定、语义继承与参数初始化四个层面构建完整的形式化机制。
+
+\section{候选涌现事件与判定框架}
+
+\subsection{候选涌现事件}
+
+\begin{definition}[候选涌现事件]
+设系统在迭代时刻 \(t\) 检测到概念压缩事件 
+\(C = (v_c, V_r, \mathcal{M})\) 或原理迁移事件 
+\(T = (v_p, v_s, v_t, \mathcal{P})\)，其中：
+\begin{itemize}[nosep]
+    \item \(v_c\) 为压缩中心节点，\(V_r = \{v_{r1}, v_{r2}, \dots, v_{rk}\}\) 为被压缩的相关节点集，\(\mathcal{M}\) 为压缩事件中记录的度量向量；
+    \item \(v_p\) 为原理节点，\(v_s\) 为起始节点，\(v_t\) 为目标节点，\(\mathcal{P}\) 为迁移事件中记录的路径与效率信息。
+\end{itemize}
+上述事件统称为\textbf{候选涌现事件} \(\mathcal{E}\)。
+\end{definition}
+
+\subsection{节点新增的判断准则}
+
+设 \(\mathcal{H}_t\) 为截至时刻 \(t\) 已生成的概念节点集合。
+对于候选事件 \(\mathcal{E}\)，定义判断函数 \(\Delta(\mathcal{E}, \mathcal{H}_t, \boldsymbol{\theta})\) 决定是否生成新节点。
+本文提出四种策略：
+
+\paragraph{策略1：全量新增（最细粒度）}
+\[
+\Delta_{\text{full}}(\mathcal{E}, \mathcal{H}_t) = \text{True} \quad \forall \mathcal{E}.
+\]
+每个检测到的事件都生成一个新概念节点，模拟人类对每一次认知整合的显式标记。该策略计算复杂度最高。
+
+\paragraph{策略2：首现新增（基准策略）}
+\[
+\Delta_{\text{first}}(\mathcal{E}, \mathcal{H}_t) = 
+\begin{cases}
+\text{True}, & \text{if } \EventType(\mathcal{E}) \notin \mathcal{H}_t, \\
+\text{False}, & \text{otherwise}.
+\end{cases}
+\]
+仅当该类型事件（以压缩中心-相关节点集的有序对或迁移路径为标识）首次出现时生成节点，后续重复事件被忽略。
+
+\paragraph{策略3：频次阈值新增（稳定性筛选）}
+定义事件 \(\mathcal{E}\) 的历史出现次数为 \(\freq_t(\mathcal{E})\)，则
+\[
+\Delta_{\freq}(\mathcal{E}, \mathcal{H}_t) = \text{True} \iff \freq_t(\mathcal{E}) \geq \tau_f,
+\]
+其中 \(\tau_f \in \mathbb{N}^+\) 为频次阈值。该策略模拟人类认知中“反复出现的结构才被固化为稳定概念”的机制。
+
+\paragraph{策略4：周期式自适应新增（高层耦合判断）}
+令迭代过程被划分为若干检测窗口 \([t_0, t_1], [t_1, t_2], \dots\)，窗口长度 \(L_w\) 可固定或自适应。
+在第 \(j\) 个窗口结束时，定义综合判断函数：
+\[
+\Delta_{\text{adaptive}}(\mathcal{E}, \mathcal{H}_{t_j}) = \text{True} \iff
+\Phi\big(\freq(\mathcal{E}), \coh(\mathcal{E}), \syn(\mathcal{E}), \stab(\mathcal{E})\big) > \theta_a,
+\]
+其中 \(\Phi\) 为耦合函数（如加权和或乘积形式），\(\coh\) 为凝聚度，\(\syn\) 为能量协同性，\(\stab\) 为跨窗口稳定性。
+新增节点后，根据当前网络状态动态计算下一个窗口长度：
+\[
+L_{j+1} = L_{\text{base}} \cdot \exp\left(-\lambda \cdot \frac{N_{\text{new}}}{N_{\text{total}}}\right),
+\]
+其中 \(N_{\text{new}}\) 为本轮新增节点数，\(N_{\text{total}}\) 为当前总节点数。
+当 \(L_{j+1}\) 小于预设最小迭代阈值 \(L_{\min}\) 时，系统停止演化。
+
+\section{新概念节点的关键词提取与权重分配}
+
+\begin{definition}[关键词提取比例分配]
+设候选事件 \(\mathcal{E}\) 被判定为需要新增节点 \(v_{\text{new}}\)。
+记事件中涉及的节点集为 \(V_{\mathcal{E}} = \{v_1, v_2, \dots, v_m\}\)，其中 \(m = k+1\)（压缩事件）或 \(m = 3\)（迁移事件）。
+令每个现有节点 \(v_i\) 的原始定义文本为 \(\text{def}(v_i)\)，其关键词集合为 
+\(\KW(v_i) = \extract(\text{def}(v_i))\)，提取函数可采用 jieba 分词或更细粒度的字级切分。
+
+定义节点 \(v_i\) 在事件中的\textbf{贡献权重} \(\omega_i\)：
+\[
+\omega_i = \frac{\psi_i}{\sum_{j=1}^{m} \psi_j},
+\]
+其中 \(\psi_i\) 为反映节点重要性的度量。
+对于压缩事件，\(\psi_i\) 可取：
+\begin{itemize}[nosep]
+    \item \textbf{中心节点}：\(\psi_c = \text{emergence\_strength}\)（涌现强度）；
+    \item \textbf{相关节点}：\(\psi_{r} = 1 - \dfrac{E_{\text{after}}}{E_{\text{before}}}\)（边权能耗下降比例）。
+\end{itemize}
+对于迁移事件，\(\psi_i\) 可取路径效率增益的归一化值。
+
+新节点 \(v_{\text{new}}\) 的关键词集合定义为
+\[
+\KW(v_{\text{new}}) = \bigcup_{i=1}^{m} \text{Select}_{\ell_i}(\KW(v_i)),
+\]
+其中 \(\text{Select}_{\ell}(S)\) 表示从集合 \(S\) 中随机选取 \(\ell\) 个元素（或按词频选取前 \(\ell\) 个），选取数量 \(\ell_i\) 满足
+\[
+\ell_i = \left\lceil \omega_i \cdot L_{\text{total}} \right\rceil, \quad
+L_{\text{total}} = \sum_{i=1}^{m} |\KW(v_i)| \cdot \rho.
+\]
+\(\rho \in (0, 1]\) 为关键词保留率，控制新概念的定义粒度。若采用字级关键词，则 \(\ell_i\) 表示从定义文本中选取的字符数。
+\end{definition}
+
+\section{新节点的网络嵌入与参数初始化}
+
+新生成的概念节点 \(v_{\text{new}}\) 需要被嵌入到当前认知图 \(G_t(V, E)\) 中，其初始化过程如下。
+
+\subsection{初始边权计算}
+
+对于任意已有节点 \(u \in V_t\)，定义边 \((v_{\text{new}}, u)\) 的初始权重：
+\[
+E_{v_{\text{new}}, u}^{(0)} = 2.0 - \simf(v_{\text{new}}, u) \times 1.5,
+\]
+其中语义相似度 \(\simf(v_{\text{new}}, u)\) 基于关键词集合计算：
+\[
+\simf(v_{\text{new}}, u) = \frac{|\KW(v_{\text{new}}) \cap \KW(u)|}{|\KW(v_{\text{new}}) \cup \KW(u)|},
+\]
+结果裁剪至 \([0.3, 2.0]\) 区间。
+
+\subsection{历史记录初始化}
+\begin{itemize}[nosep]
+    \item 遍历次数：\(\text{traversal\_count}(v_{\text{new}}, u) = 0\);
+    \item 原始权重：\(\text{original\_weight}(v_{\text{new}}, u) = E_{v_{\text{new}}, u}^{(0)}\);
+    \item 最后激活时间：\(\text{last\_activation}(v_{\text{new}}, u) = t_{\text{current}}\).
+\end{itemize}
+
+\subsection{语义信息记录}
+在全局语义表中新增条目：
+\[
+\text{SemanticTable}[v_{\text{new}}] = \{\text{keywords}: \KW(v_{\text{new}}),\; \text{born\_at}: t_{\text{current}},\; \text{parent\_event}: \mathcal{E}\}.
+\]
+
+\subsection{初始网络快照表维护}
+定义一个\textbf{初始状态表} \(\mathcal{T}_{\text{init}}\)，记录：
+\begin{itemize}[nosep]
+    \item 网络初始时刻（\(t=0\)）所有节点的边权及对应的节点对；
+    \item 每次新增节点 \(v_{\text{new}}\) 时，将其与所有已有节点的初始边权值一并存入 \(\mathcal{T}_{\text{init}}\)，标记时间戳 \(t_{\text{current}}\)。
+\end{itemize}
+该表用于后续计算任意边权的能耗下降比例 \(\psi_i\)：
+\[
+\psi_i(u,v) = 1 - \frac{E_{uv}(t_{\text{current}})}{E_{uv}^{(0)}},
+\]
+其中 \(E_{uv}^{(0)}\) 从 \(\mathcal{T}_{\text{init}}\) 中查询得到；若查询不到（如新增节点间的边），则使用初始权重计算公式。
+
+\section{唯一标识与讨论}
+
+\begin{proposition}[生成概念的唯一标识]
+每个新增的概念节点 \(v_{\text{new}}\) 被赋予唯一标识符：
+\[
+\text{ID}(v_{\text{new}}) = \text{“概念”} + \text{序号},
+\]
+其中序号为全局递增整数，与事件类型或内容无关。该命名规则确保了概念的可追溯性与跨实验的一致性。
+\end{proposition}
+
+\subsection{不同判断策略的适用场景}
+四种策略的计算开销、认知合理性及适用场景汇总于表~\ref{tab:strategies}。
+
+\begin{table}[htbp]
+    \centering
+    \caption{四种新增策略的对比}
+    \label{tab:strategies}
+    \begin{tabular}{@{}p{2.5cm} p{2cm} p{3cm} p{4cm}@{}}
+        \toprule
+        策略 & 计算开销 & 认知合理性 & 适用场景 \\
+        \midrule
+        全量新增 & 最高 & 过细，易碎片化 & 极端细粒度追踪分析 \\
+        首现新增 & 较低 & 中等，忽略重复稳定性 & 初期探索性实验 \\
+        频次阈值新增 & 中等 & 较高，模拟巩固机制 & 研究概念固化过程 \\
+        周期自适应新增 & 高 & 最高，动态调控 & 复杂演化系统的长期模拟 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+上述四种策略可根据研究目标灵活选用或组合，形成多层次的动态概念生成框架。
+
+\end{document}
