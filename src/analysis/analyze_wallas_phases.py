@@ -154,10 +154,13 @@ class ObjectiveMetricsAnalysis:
                 individual_params = create_enhanced_individual_params(base_params)
 
                 # Create universe instance
-                universe = CognitiveUniverseEnhanced(individual_params,
-                                                     network_seed=42+ind,
-                                                     num_concepts=scale)
-
+                # 找到创建 CognitiveUniverseEnhanced 的位置（大约在 run_experiments 方法中）
+                universe = CognitiveUniverseEnhanced(
+                    individual_params,
+                    network_seed=42 + ind,
+                    num_concepts=scale,
+                    dynamic_strategy=None  # 添加这一行，明确禁用动态生成
+                )
                 # Initialize network
                 universe.initialize_semantic_network()
 

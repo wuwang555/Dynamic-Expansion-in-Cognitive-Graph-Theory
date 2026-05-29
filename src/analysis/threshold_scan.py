@@ -49,7 +49,8 @@ def run_threshold_scan(
         universe = CognitiveUniverseEnhanced(
             individual_params=None,
             network_seed=network_seed,
-            num_concepts=num_concepts
+            num_concepts=num_concepts,
+            dynamic_strategy=None
         )
 
         # Modify the detector's compression synergy threshold

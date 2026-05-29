@@ -11,7 +11,7 @@ from experiments.emergence_study_fixed import EmergenceStudyFixed
 from core.semantic_network import SemanticConceptNetwork
 from experiments.population_study import run_semantic_enhanced_experiment, demo_semantic_network
 from utils.visualization import *
-
+from pathlib import Path
 # Import baseline models
 from models.random_network import RandomNetworkModel
 from models.qlearning_enhanced import EnhancedQLearningCognitiveGraph
@@ -163,39 +163,48 @@ class CognitiveGraphExperimentManager:
         self.experiment_results['traditional'] = results
         return results
 
-    def run_natural_emergence_model(self, num_individuals=2, max_iterations=10000, num_concepts=None):
+    def run_natural_emergence_model(self, num_individuals=2, max_iterations=10000, num_concepts=None,
+                                    enable_dynamic=False, enable_multilayer=False, multilayer_fixed_strategy=None):
         """
         Run the pure energy model to observe natural emergence phenomena.
 
-        Parameters
-        ----------
-        num_individuals : int, optional
-            Number of individuals, default 2.
-        max_iterations : int, optional
-            Maximum number of iterations, default 10000.
-        num_concepts : int, optional
-            Number of concepts; if None, use default scale.
-
-        Returns
-        -------
-        list
-            List of experiment results for each individual.
+        Args:
+            num_individuals: Number of individuals.
+            max_iterations: Maximum iterations.
+            num_concepts: Number of concepts (if None, use default).
+            enable_dynamic: If True, enable dynamic concept generation.
+            enable_multilayer: If True and enable_dynamic also True, use multilayer adaptive strategy.
+            multilayer_fixed_strategy: If enable_multilayer=True and this is not None,
+                use this fixed judgment strategy instead of dynamic selection.
         """
         print("\n" + "=" * 50)
         print("Pure Energy Model - Natural Emergence Observation")
         if num_concepts:
             print(f"Using {num_concepts} concepts")
+        print(f"Dynamic concept generation: {'ENABLED' if enable_dynamic else 'DISABLED'}")
+        if enable_dynamic:
+            print(f"Multilayer strategy: {'ENABLED' if enable_multilayer else 'DISABLED'}")
+            if enable_multilayer and multilayer_fixed_strategy:
+                print(f"Multilayer fixed strategy: {multilayer_fixed_strategy}")
         print("=" * 50)
 
+        from experiments.emergence_study_fixed import EmergenceStudyFixed
         study = EmergenceStudyFixed()
         results = study.run_pure_emergence_experiment(
             num_individuals=num_individuals,
             max_iterations=max_iterations,
-            num_concepts=num_concepts
+            num_concepts=num_concepts,
+            enable_dynamic=enable_dynamic,
+            enable_multilayer=enable_multilayer,
+            multilayer_fixed_strategy=multilayer_fixed_strategy  # 新增
         )
+        # 保存详细日志
+        for i, res in enumerate(results):
+            if 'universe' in res and hasattr(res['universe'], 'save_detailed_logs'):
+                output_dir = Path("results/emergence/detail_logs")
+                res['universe'].save_detailed_logs(output_dir, suffix=f"individual_{i + 1}")
 
         study.visualize_emergence_results()
-
         self.experiment_results['pure_emergence'] = results
         return results
 
@@ -344,7 +353,7 @@ class CognitiveGraphExperimentManager:
             plt.tight_layout()
             plt.show()
 
-            os.makedirs('results/comparison', exist_ok=True)
+            os.makedirs('../results/comparison', exist_ok=True)
             plt.savefig('results/comparison/benchmark_comparison.png', dpi=300, bbox_inches='tight')
             print(f"Comparison chart saved to: results/comparison/benchmark_comparison.png")
 
@@ -567,10 +576,16 @@ def main():
             num_individuals = input("Number of individuals (default 2): ").strip() or "2"
             max_iterations = input("Number of iterations (default 8000): ").strip() or "8000"
             num_concepts = get_concept_count_input()
+            enable_dynamic = input("Enable dynamic concept generation? (y/N): ").strip().lower() == 'y'
+            enable_multilayer = False
+            if enable_dynamic:
+                enable_multilayer = input("Enable multilayer adaptive strategy? (y/N): ").strip().lower() == 'y'
             manager.run_natural_emergence_model(
                 num_individuals=int(num_individuals),
                 max_iterations=int(max_iterations),
-                num_concepts=num_concepts
+                num_concepts=num_concepts,
+                enable_dynamic=enable_dynamic,
+                enable_multilayer=enable_multilayer
             )
         elif choice == "5":
             num_nodes = input("Number of network nodes (default 51): ").strip() or "51"

@@ -131,7 +131,8 @@ def run_full_benchmark(scales, num_individuals=3, iterations=10000):
             universe = CognitiveUniverseEnhanced(
                 individual_params=ind_params,
                 network_seed=42 + ind,
-                num_concepts=scale
+                num_concepts=scale,
+                dynamic_strategy=None
             )
 
             # Important: initialize network (full mode does not auto-initialize)

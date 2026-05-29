@@ -32,21 +32,15 @@ class SemanticConceptNetwork:
         self.semantic_network: Dict[str, Dict[str, float]] = defaultdict(dict)  # concept -> neighbor concept -> similarity
 
     def add_concept_definition(self, concept: str, definition: str, source: str = "manual") -> None:
-        """Add a concept definition and automatically extract keywords.
-
-        :param concept: Concept name
-        :param definition: Definition text
-        :param source: Source identifier
-        """
+        """Add a concept definition and automatically extract keywords."""
+        # Original implementation
         self.concept_definitions[concept] = {
             'definition': definition,
             'source': source,
             'timestamp': time.time()
         }
-
         keywords = self.extract_keywords(definition)
         self.concept_keywords[concept] = keywords
-
         print(f"Added concept '{concept}': {definition}")
         print(f"  Extracted keywords: {keywords}")
 
@@ -248,6 +242,41 @@ class SemanticConceptNetwork:
                     dpi=300, bbox_inches='tight')
         print(f"Semantic network figure saved to results/semantic_network/")
 
+
+
+    # NEW: Method to add a concept with pre-defined keywords (for dynamic generation)
+    def add_concept_with_keywords(self, concept: str, definition: str, keywords: List[str],
+                                  source: str = "dynamic") -> None:
+        """
+        Add a concept with manually specified keywords (bypass automatic extraction).
+        Used for dynamically generated concepts.
+        """
+        self.concept_definitions[concept] = {
+            'definition': definition,
+            'source': source,
+            'timestamp': time.time()
+        }
+        self.concept_keywords[concept] = keywords
+        print(f"Dynamically added concept '{concept}' with keywords: {keywords}")
+
+
+    # NEW: Update semantic network after adding a new concept (connect to existing nodes)
+    def update_network_for_new_concept(self, new_concept: str, threshold: float = 0.08) -> Dict[str, float]:
+        """
+        Compute similarities between new concept and all existing concepts,
+        and add edges to the semantic_network if similarity exceeds threshold.
+        Returns a dict of {neighbor: similarity}.
+        """
+        similarities = {}
+        for existing in self.concept_definitions.keys():
+            if existing == new_concept:
+                continue
+            sim = self.calculate_semantic_similarity(new_concept, existing)
+            if sim > threshold:
+                similarities[existing] = sim
+                self.semantic_network[new_concept][existing] = sim
+                self.semantic_network[existing][new_concept] = sim
+        return similarities
 
 class MetaStructureSimilarity:
     """Meta-structure based similarity computation, mapping concepts to meta-structure space and computing cosine similarity."""

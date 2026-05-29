@@ -60,6 +60,14 @@ VARIATION_RANGES = {
     'learning_rate_variation': (0.05, 0.15)
 }
 
+MULTILAYER_CONFIG = {
+    'initial_window': 10000,
+    'min_window': 500,
+    'alpha': 0.3,
+    'beta': 0.2,
+    'base_window': 5000
+}
+
 # ========== Core Concept Definitions - 120‑concept concise version ==========
 CORE_CONCEPT_DEFINITIONS = {
     # Physics concepts (14)

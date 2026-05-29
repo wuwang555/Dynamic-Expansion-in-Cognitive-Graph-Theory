@@ -7,6 +7,8 @@
 \usepackage{booktabs}                % 三线表
 \usepackage{enumitem}                % 列表控制
 \usepackage{hyperref}                % 超链接
+\usepackage{algorithm}               % 算法浮动体
+\usepackage{algpseudocode}           % 伪代码
 
 % 定理类环境（中文）
 \newtheorem{definition}{定义}[section]
@@ -35,12 +37,13 @@
 \begin{abstract}
 基于原始论文的静态语境假设，本文提出一个认知图的动态扩展机制。
 该机制允许系统在检测到概念压缩与原理迁移现象时，自适应地生成新的概念节点，并将其嵌入原有的认知网络中。
-本文从判断准则、关键词提取策略、初始参数设定三个维度给出严格的形式化描述，并提出四种可选的新增策略以适配不同的认知建模需求。
-随后，我们定义了新节点的关键词继承算法、边权初始化规则及其完整的数据结构记录方式。
+本文首先定义四种基础的节点新增判断策略（全量、首现、频次与周期式自适应），进而构建一种\textbf{多层自适应概念生成策略}。
+该多层策略通过可变长度的检测窗口、全局能量反馈与动态准则切换，模拟认知系统从“快速扩张”到“精细收敛”的自组织过程。
+在此基础上，给出了新节点的关键词继承算法、边权初始化规则及其完整的数据结构记录方式。
 该框架为认知图的自适应生长提供了可计算的理论基础。
 \end{abstract}
 
-\noindent\textbf{关键词：} 认知图论；动态概念生成；概念压缩；原理迁移；形式化框架
+\noindent\textbf{关键词：} 认知图论；动态概念生成；概念压缩；原理迁移；形式化框架；多层自适应策略
 
 \newpage
 
@@ -49,6 +52,7 @@
 在原论文《认知的几何、代数与动力学：基于能耗最小化原理的统一图论模型》中，所有认知活动被假设在单一静态语境中展开。
 为将理论推广至动态语境，必须解决一个核心问题：当系统检测到概念压缩事件或第一性原理迁移事件时，如何自动生成新的概念节点，并将其有机地嵌入原有认知网络。
 本节聚焦于这一“认知图自适应扩展”问题，从事件检测、决策判定、语义继承与参数初始化四个层面构建完整的形式化机制。
+尤其地，第3节引入的多层自适应策略将整个演化过程划分为可变长度的检测窗口，通过窗口长度的动态调节与判断准则的切换，实现无预设迭代次数的认知收敛。
 
 \section{候选涌现事件与判定框架}
 
@@ -69,7 +73,7 @@
 
 设 \(\mathcal{H}_t\) 为截至时刻 \(t\) 已生成的概念节点集合。
 对于候选事件 \(\mathcal{E}\)，定义判断函数 \(\Delta(\mathcal{E}, \mathcal{H}_t, \boldsymbol{\theta})\) 决定是否生成新节点。
-本文提出四种策略：
+本文提出四种基础策略：
 
 \paragraph{策略1：全量新增（最细粒度）}
 \[
@@ -108,6 +112,236 @@ L_{j+1} = L_{\text{base}} \cdot \exp\left(-\lambda \cdot \frac{N_{\text{new}}}{N
 \]
 其中 \(N_{\text{new}}\) 为本轮新增节点数，\(N_{\text{total}}\) 为当前总节点数。
 当 \(L_{j+1}\) 小于预设最小迭代阈值 \(L_{\min}\) 时，系统停止演化。
+
+\section{多层自适应概念生成策略：基于迭代窗口的动态扩展框架}
+
+\subsection{设计动机}
+
+第2.1节中提出的四种概念新增策略各自适用于不同的认知场景，但均存在一个共同局限：\textbf{判断时点与网络演化状态解耦}——新增决策仅在固定迭代间隔或事件触发时执行，未与系统全局能量收敛程度、概念增长速率等宏观指标建立反馈关系。
+
+为解决该问题，本节提出一种\textbf{多层自适应概念生成策略}。该策略将整个演化过程划分为若干\textbf{可变长度的检测窗口}，每个窗口结束时进行一次全局评估，并根据评估结果动态决定下一窗口的长度以及本次窗口内采用何种新增判断准则。该策略不存在预设的总迭代次数，而是通过窗口长度自然衰减至阈值以下而终止，模拟认知系统从“快速扩张”到“精细收敛”的自组织过程。
+
+\subsection{形式化定义}
+
+\subsubsection{基本变量与符号}
+
+\begin{table}[htbp]
+\centering
+\caption{多层策略符号表}
+\label{tab:symbols}
+\begin{tabular}{@{}p{2.5cm}p{9cm}@{}}
+\toprule
+符号 & 含义 \\
+\midrule
+\(t_0\) & 初始迭代次数（首次检测前的固定运行长度） \\
+\(L_k\) & 第 \(k\) 个检测窗口的长度（迭代次数） \\
+\(T_k = \sum_{i=0}^{k-1} L_i\) & 第 \(k\) 个窗口结束时的累计迭代次数 \\
+\(V_k\) & 截至 \(T_k\) 时刻的概念节点集合 \\
+\(E_k = E_{\text{avg}}(T_k)\) & 当前网络平均能量 \\
+\(N_{\text{new},k}\) & 第 \(k\) 个窗口内\textbf{实际新增}的概念节点数量 \\
+\(\mathcal{C}_k\) & 第 \(k\) 个窗口内检测到的所有候选压缩事件集合 \\
+\(\mathcal{M}_k\) & 第 \(k\) 个窗口内检测到的所有候选迁移事件集合 \\
+\(\theta_{\text{stop}}\) & 终止阈值（预设最小窗口长度，如 500 次迭代） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{多层策略的结构}
+
+整个演化过程由三层嵌套逻辑组成：
+
+\begin{enumerate}[nosep]
+    \item \textbf{窗口调度层}：决定每个检测窗口的长度 \(L_k\) 以及终止条件；
+    \item \textbf{事件过滤层}：在每个窗口\textbf{结束时}，对窗口内积累的全部候选事件 \(\mathcal{C}_k \cup \mathcal{M}_k\) 进行统一判断，决定哪些事件真正生成新概念节点；
+    \item \textbf{判断准则选择层}：为每个窗口指定一个新增判断策略 \(S_k \in \{\text{full}, \text{first}, \text{freq}, \text{adaptive}\}\)（即第2.2节定义的四种策略），该策略作用于事件过滤层。
+\end{enumerate}
+
+\subsection{窗口长度自适应规则}
+
+\subsubsection{初始窗口}
+
+系统首先运行固定的初始迭代次数 \(L_0 = t_0\)（例如 \(t_0 = 5000\)）。在此期间不进行任何新增概念判断，仅积累候选事件数据。此阶段模拟人类认知的“基础学习期”——先建立足够丰富的关联经验，再进行概念抽象。
+
+\subsubsection{窗口长度的递推公式}
+
+在第 \(k\) 个窗口（\(k \ge 0\)）结束时，计算下一窗口长度 \(L_{k+1}\)。设计原则：
+\begin{itemize}[nosep]
+    \item 能量下降越显著，窗口可越长（系统处于稳定优化期，无需频繁检测）；
+    \item 新增概念越多，窗口应越短（概念空间快速扩张，需要更高频的整合评估）；
+    \item 窗口长度单调递减（系统逐渐收敛，检测频率自然降低）。
+\end{itemize}
+
+具体递推公式：
+\begin{equation}\label{eq:L_update}
+L_{k+1} = \max\left( L_{\min},\; \left\lfloor L_k \cdot \exp\left( -\alpha \cdot \frac{N_{\text{new},k}}{|V_k|} \right) \cdot \exp\left( -\beta \cdot \frac{\Delta E_k}{E_0} \right) \right\rfloor \right)
+\end{equation}
+其中：
+\begin{itemize}[nosep]
+    \item \(L_{\min} = \theta_{\text{stop}}\)（终止阈值）；
+    \item \(N_{\text{new},k} / |V_k|\) 为窗口内的\textbf{概念增长率}；
+    \item \(\Delta E_k = E_{k-1} - E_k\) 为窗口内能量下降量（若为负值，则取 0）；
+    \item \(E_0\) 为初始网络能量，用于归一化；
+    \item \(\alpha, \beta > 0\) 为敏感度参数，控制增长率与能量下降对窗口长度的影响程度；
+    \item 指数衰减形式保证窗口长度随系统收敛而平滑缩短。
+\end{itemize}
+
+\subsubsection{终止条件}
+
+当 \(L_{k+1} < \theta_{\text{stop}}\) 时，系统停止演化。此时网络被认为已达到“认知饱和”——新增概念已无法显著改善能量或已被充分整合，后续变化趋于稳定。该终止条件为\textbf{隐式终止}，无需预设总迭代次数。
+
+需要指出，初始窗口 \(k=0\) 结束时同样需要执行概念生成判断。此时系统基于初始网络演化 \(L_0\) 次迭代后积累的候选事件，根据当前网络状态选取策略 \(S_0\)，并对所有候选事件进行新增判定。此后的每个窗口均按此模式运作：窗口内部仅积累事件，窗口结束时进行统一处理。
+
+\subsection{窗口内判断准则的选取策略}
+
+在每个窗口开始时，系统需选择该窗口将采用的新增判断准则 \(S_k\)。由于窗口结束时才进行统一判断，窗口内的事件检测过程本身不区分策略——所有候选事件都被记录；选择策略仅影响\textbf{结束时的过滤规则}。
+
+\subsubsection{基于窗口特征的自适应选择}
+
+设窗口 \(k\) 开始时的网络状态特征向量：
+\[
+\mathbf{f}_k = \left( \frac{|V_k|}{|V_0|},\; E_k,\; \frac{N_{\text{new},k-1}}{L_{k-1}},\; \frac{|\mathcal{C}_{k-1}|}{L_{k-1}} \right)
+\]
+即：概念规模相对倍数、当前能量、上一窗口新增速率、上一窗口压缩事件密度。
+
+策略选择规则可定义为分段函数：
+\begin{equation}\label{eq:strategy_select}
+S_k = 
+\begin{cases}
+\text{full}, & \text{if } \frac{|V_k|}{|V_0|} < 1.2 \text{（扩张初期，全量记录）} \\
+\text{first}, & \text{if } \frac{|V_k|}{|V_0|} \in [1.2, 2.0) \text{（中度扩张，仅首次）} \\
+\text{freq}, & \text{if } \frac{|V_k|}{|V_0|} \ge 2.0 \text{ 且 } \frac{N_{\text{new},k-1}}{L_{k-1}} > \tau_{\text{rate}} \text{（快速扩张，需稳定性筛选）} \\
+\text{adaptive}, & \text{otherwise（综合判断）}
+\end{cases}
+\end{equation}
+其中 \(\tau_{\text{rate}}\) 为概念新增速率阈值（如 0.01 概念/迭代）。该选择规则体现了\textbf{认知策略随知识广度动态调整}的思想：初期全面记录，中期去重，后期追求稳定，复杂情况启用综合函数。
+
+\subsubsection{“首现”策略在窗口化框架中的具体实现}
+
+当选择 \(S_k = \text{first}\) 时，窗口结束时的事件过滤方式为：
+\[
+\text{新增}(e) \iff \EventType(e) \notin \bigcup_{j=0}^{k-1} \mathcal{H}_j
+\]
+其中 \(\mathcal{H}_j\) 为前 \(j\) 个窗口中已生成的事件类型集合。即：\textbf{全局首次出现}，而非窗口内首次出现。
+
+同理，\(\text{freq}\) 策略中的频次统计也是\textbf{全局累积频次}。
+
+\subsubsection{“自适应”策略的综合判断函数}
+
+当 \(S_k = \text{adaptive}\) 时，采用一个综合评分函数对每个候选事件 \(e\) 进行判断（该评分函数可作为第2.2节策略4中耦合函数 \(\Phi\) 的一个具体实例）：
+\begin{equation}\label{eq:psi}
+\Psi(e) = \lambda_1 \cdot \freq_{\text{global}}(e) + \lambda_2 \cdot \Phi(e) + \lambda_3 \cdot \stab(e) + \lambda_4 \cdot \text{novelty}(e)
+\end{equation}
+其中：
+\begin{itemize}[nosep]
+    \item \(\freq_{\text{global}}(e)\)：全局出现次数归一化；
+    \item \(\Phi(e)\)：压缩势（若 \(e\) 为压缩事件）或迁移效率（若为迁移事件）；
+    \item \(\stab(e)\)：跨窗口稳定性（事件出现在连续窗口中的比例）；
+    \item \(\text{novelty}(e)\)：新颖性（与已有概念的关键词集合的最大相似度补集）；
+    \item \(\sum \lambda_i = 1\)。
+\end{itemize}
+新增条件：\(\Psi(e) > \theta_{\text{adaptive}}\)，其中 \(\theta_{\text{adaptive}}\) 可设为全局固定值或随窗口自适应调整。
+
+\subsection{算法流程}
+
+整个多层自适应策略的执行可概括为以下三个步骤：
+
+\textbf{步骤1（窗口运行）：} 在当前检测窗口内，系统仅进行能量演化与候选事件记录，不执行任何新增概念操作。窗口长度由上一轮计算确定，初始窗口长度为 \(L_0 = t_0\)。
+
+\textbf{步骤2（窗口结束处理）：} 窗口结束时，根据此时的网络状态（概念规模、能量等）按式\eqref{eq:strategy_select} 选择本次窗口采用的基础判断策略 \(S_k\)。随后，将窗口内积累的所有候选压缩事件 \(\mathcal{C}_k\) 和候选迁移事件 \(\mathcal{M}_k\) 逐一输入所选策略的判定函数（即第2.2节中的 \(\Delta_{S_k}\)），对每个事件决定是否生成新概念节点。生成的新概念立即按照第4~5节所述方法嵌入网络，并更新全局历史记录 \(\mathcal{H}_{\text{global}}\)。最后，根据式\eqref{eq:L_update} 计算下一窗口长度 \(L_{k+1}\)。
+
+\textbf{步骤3（循环与终止）：} 若 \(L_{k+1} \ge L_{\min}\)，则开启下一窗口并重复步骤1和步骤2；否则，系统终止演化，网络进入稳态。对于初始窗口 \(k=0\)，此过程同样执行：系统在经历初始的 \(L_0\) 次迭代后，首次进行策略选择与概念生成。
+
+上述步骤对应的形式化算法如算法~\ref{alg:multilayer} 所示。
+
+\begin{algorithm}[htbp]
+\caption{多层自适应概念生成策略}
+\label{alg:multilayer}
+\begin{algorithmic}[1]
+\State \textbf{输入：} 初始网络 \(G_0\)，初始迭代次数 \(t_0\)，终止阈值 \(L_{\min}\)
+\State \textbf{输出：} 最终网络 \(G_{\text{final}}\)，新增概念集合 \(V_{\text{new}}\)
+\State 初始化：\(k \gets 0\)，\(L_0 \gets t_0\)，\(V_{\text{current}} \gets V_0\)，\(E_{\text{current}} \gets \text{avg\_energy}(G_0)\)
+\State 创建全局历史记录 \(\mathcal{H}_{\text{global}} \gets \emptyset\)
+\Loop
+    \State \textbf{// 步骤1：窗口运行，仅积累候选事件}
+    \State 运行 \(G_{\text{current}}\) 演化 \(L_k\) 次迭代，期间记录所有候选事件到 \(\mathcal{C}_k, \mathcal{M}_k\)
+    \State \textbf{// 步骤2：窗口结束处理}
+    \State 计算窗口结束时的网络状态：\(E_{\text{new}}, V_{\text{new\_candidates}}\)
+    \State 根据式\eqref{eq:strategy_select}选择策略 \(S_k\)
+    \State 对 \(\mathcal{C}_k \cup \mathcal{M}_k\) 中的每个候选事件 \(e\)，应用策略 \(S_k\) 的判定函数 \(\Delta_{S_k}(e, \mathcal{H}_{\text{global}})\) 进行过滤，得到实际新增节点集合 \(V_{\text{add}}\)
+    \State 将 \(V_{\text{add}}\) 嵌入网络（计算初始边权、初始化历史、更新语义表）
+    \State \(V_{\text{current}} \gets V_{\text{current}} \cup V_{\text{add}}\)
+    \State \(\mathcal{H}_{\text{global}} \gets \mathcal{H}_{\text{global}} \cup \{\EventType(e) \mid e \in V_{\text{add}}\}\)
+    \State \(N_{\text{new},k} \gets |V_{\text{add}}|\)，\(\Delta E_k \gets E_{\text{current}} - E_{\text{new}}\)
+    \State 根据式\eqref{eq:L_update}计算下一窗口长度 \(L_{k+1}\)
+    \If{\(L_{k+1} < L_{\min}\)}
+        \State \textbf{break}
+    \EndIf
+    \State \(k \gets k+1\)，\(E_{\text{current}} \gets E_{\text{new}}\)
+\EndLoop
+\State \textbf{输出} \(G_{\text{final}}, V_{\text{current}} \setminus V_0\)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{与原始论文框架的衔接}
+
+多层自适应策略不改变原始认知图的两条公设——能量动力学仍然是演化的唯一驱动力。新增概念的判断与嵌入过程\textbf{不主动优化能量}，仅改变网络的拓扑与初始权重分布；后续的能量演化仍由遍历、遗忘、压缩等现象自发完成。因此，该扩展保持了原始框架的“被动涌现”立场，同时增强了模型在开放、动态概念空间中的适用性。
+
+\subsection{认知类比总结}
+
+\begin{table}[htbp]
+\centering
+\caption{多层策略与人认知过程的对应}
+\label{tab:cog_analogy}
+\begin{tabular}{@{}p{4cm}p{8cm}@{}}
+\toprule
+算法组件 & 人类认知对应 \\
+\midrule
+初始迭代 \(t_0\) & 基础学习期，积累经验但不急于抽象 \\
+可变窗口长度 & 学习节奏的自我调节——进展顺利时可较长时间不反思，遇到困难或新概念激增时加强反思频率 \\
+策略选择 \(S_k\) & 元认知监控：根据知识广度与稳定性，切换概念形成模式（什么都记、只记新东西、只记反复出现的、综合评估） \\
+终止条件 \(L_k < L_{\min}\) & 认知成熟：新概念整合速率趋近于零，系统进入稳态 \\
+无预设总迭代次数 & 终身学习——没有预先设定的“毕业时间”，只有自然收敛 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+该多层策略为认知图模型提供了一种\textbf{自适应的概念增长调控机制}，使系统能够在保持能量最小化公设的前提下，模拟从快速学习到精细收敛的完整认知发展轨迹。
+
+\subsection{窗口长度递推的修正与自适应剪枝}
+\label{sec:window_pruning}
+
+本节对原多层策略中的窗口长度递推逻辑进行修正，并将边权剪枝机制有机嵌入窗口循环，形成统一的“自适应优化层”。
+
+\subsubsection{窗口长度递推的逻辑修正}
+原3.3节中的递推公式（式\eqref{eq:L_update}）依赖历史累积数据并以 \(L_{\min}\) 作为硬性终止阈值，当窗口内无新增概念时可能出现长度不衰减的问题，与“自适应收敛”的初衷相悖。修正方案采用最简逻辑：递推公式**仅基于上一个窗口内的增量数据**，且以窗口内新增概念数为核心终止判据，不再依赖窗口长度阈值 \(L_{\min}\)。
+
+设第 \(k\) 个窗口内实际新增的概念节点数为 \(n_{\mathrm{new},k}\)，能量下降量为 \(\Delta E_k\)，窗口开始时的概念节点总数为 \(N_k\)，则下一个窗口长度定义为
+\begin{equation}\label{eq:L_update_revised}
+L_{k+1} = L_k \cdot 
+\exp\!\left(-\alpha \frac{n_{\mathrm{new},k}}{N_k}\right) \cdot 
+\exp\!\left(-\beta \frac{\Delta E_k}{E_0}\right),
+\end{equation}
+其中 \(E_0\) 为归一化常数。所有参数保持原论文形式，但分母与分子均取自同一窗口内的局部指标，语义上表示“窗口内的相对创新速率”。
+
+\textbf{终止条件}：若某个窗口结束时 \(n_{\mathrm{new},k} = 0\)（且可选地要求 \(|\Delta E_k|\) 低于极小阈值），则系统判定已收敛至稳定状态，直接终止，不再进入下一窗口。这一处理完全消除了无新增时窗口长度不衰减所带来的死循环问题，同时免去引入强制衰减因子或复杂停滞计数器的必要。\(L_{\min}\) 可保留作为数值安全下限，但主控制流由“是否有新概念涌现”决定，清晰体现了系统演化到无法产生新知识时自然停止的自适应哲学。
+
+\subsubsection{窗口内边权剪枝的有机嵌入}
+在上述窗口循环中，当窗口结束时，系统不仅计算下一个窗口长度，还可以顺带执行一次轻量级的\textbf{边权剪枝}，以工程化方式加速后续遍历。这与窗口自适应逻辑构成互补：窗口长度控制检测步长，边权剪枝控制图密度，二者共同提升长程演化效率。
+
+\textbf{机制与认知类比}。在原框架中，边权被天然限制在 \([0.3, 2.0]\) 区间，不会无限增长。但若某条边的权值持续接近上限（如 \(> 1.9\)），表明两端概念语义差异极大且极少被共同激活，该边对能量最小化的贡献近乎为零，却增加了每次遍历的候选邻域规模。删除这类高能耗边，可显著降低图密度，加快后续的随机游走与检测。从认知角度，这相当于\textbf{适应性剪枝}：认知系统会修剪那些从未被有效使用的联想，将资源留给更高效的路径，是对原遗忘机制（边权回归原始值）的工程补充。
+
+\textbf{执行时机与策略}。剪枝操作可内嵌于每个窗口的末尾，即在计算完 \(n_{\mathrm{new},k}\) 与 \(\Delta E_k\) 之后、判断是否终止之前。具体步骤为：
+\begin{itemize}
+    \item 扫描图中所有边，若当前边权 \(w_{ij} > \theta\)（例如 \(\theta = 1.95\)），则将该边从邻接表中移除。
+    \item 剪枝只执行一次，不回溯。为保证不破坏语义关联的潜在迁移可能，被删边视为永久删除（框架中原无重建边的机制），但可通过实验对比不同阈值下的迁移事件数量来权衡。
+    \item 剪枝后若图结构发生变化，仍可使用原窗口的增量数据正常决定终止条件。若此时 \(n_{\mathrm{new},k} = 0\)，系统终止；否则以剪枝后的图进入下一个窗口。
+\end{itemize}
+
+\textbf{与遗忘的协调}。遗忘操作使未激活边的权重向原始值回升，但剪枝在权重尚未回落到阈值以下之前就直接移除，二者并不冲突，反而形成“遗忘—检测—剪枝”的闭环：遗忘维持局部动态，剪枝剔除结构性冗余。在实现中可设置 \texttt{enable\_edge\_pruning} 标志，并允许窗口长度自适应与剪枝完全解耦，以保持模块化。
+
+\textbf{对实验的影响}。正面收益是极大减少长程运行中的边数和邻域搜索开销，使系统更依赖已形成的低能路径，增强局部能量优化的效率；负面风险是可能过早切断某些尚未有机会激活的长程连接，从而略微降低原理迁移的发生概率。这可以通过对比实验（剪枝阈值 \(\theta = 1.9, 1.95, 2.0\)）来量化，并作为“加速策略”在论文的实验分析中讨论，而不改变核心理论贡献。
+
+综上，修正后的机制从两个层面完善了多层策略的自适应能力：窗口长度递推回归“局部增量驱动”，以概念涌现的自然停止作为终止条件；边权剪枝则作为窗口级工程优化无缝嵌入，在不违背原公设的前提下显著提升计算可扩展性。
 
 \section{新概念节点的关键词提取与权重分配}
 
@@ -193,11 +427,11 @@ E_{v_{\text{new}}, u}^{(0)} = 2.0 - \simf(v_{\text{new}}, u) \times 1.5,
 \end{proposition}
 
 \subsection{不同判断策略的适用场景}
-四种策略的计算开销、认知合理性及适用场景汇总于表~\ref{tab:strategies}。
+四种基础策略及本文提出的多层自适应框架的计算开销、认知合理性及适用场景汇总于表~\ref{tab:strategies}。
 
 \begin{table}[htbp]
     \centering
-    \caption{四种新增策略的对比}
+    \caption{新增策略对比（含多层自适应框架）}
     \label{tab:strategies}
     \begin{tabular}{@{}p{2.5cm} p{2cm} p{3cm} p{4cm}@{}}
         \toprule
@@ -206,11 +440,64 @@ E_{v_{\text{new}}, u}^{(0)} = 2.0 - \simf(v_{\text{new}}, u) \times 1.5,
         全量新增 & 最高 & 过细，易碎片化 & 极端细粒度追踪分析 \\
         首现新增 & 较低 & 中等，忽略重复稳定性 & 初期探索性实验 \\
         频次阈值新增 & 中等 & 较高，模拟巩固机制 & 研究概念固化过程 \\
-        周期自适应新增 & 高 & 最高，动态调控 & 复杂演化系统的长期模拟 \\
+        周期自适应新增 & 高 & 较高，动态局部调控 & 单层自调节系统 \\
+        多层自适应框架 & 很高 & 最高，全局调控与元认知 & 复杂演化系统的长期模拟、终身学习 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-上述四种策略可根据研究目标灵活选用或组合，形成多层次的动态概念生成框架。
+上述策略可根据研究目标灵活选用或组合。多层自适应框架通过将四种基础策略作为可切换的判断准则，并引入窗口调度与能量反馈，实现了更高层次的自组织概念生成。
+
+\section{实验设计：策略解耦与对照配置}
+
+原论文第 3 节提出的“多层自适应概念生成策略”同时包含两个自适应维度：
+\begin{itemize}
+    \item \textbf{窗口长度自适应}：根据概念增长率和能量下降量，按式\eqref{eq:L_update}动态调整检测窗口长度；
+    \item \textbf{判断准则自适应}：根据当前知识规模，按式\eqref{eq:strategy_select}动态选择 full/first/freq/adaptive 中的一种。
+\end{itemize}
+为严格评估各机制的独立贡献，实验设计应将上述两个维度\textbf{解耦}，形成 2（窗口调度：固定间隔 vs.\ 多层自适应窗口）× 5（判断准则：无生成/首现/全量/频次/自适应评分）的完整对照矩阵，外加一个“窗口调度 + 准则自适应”的全组合（即论文原意）。因此共计 \textbf{10 种实验配置}。
+
+\subsection{固定窗口调度（单层）}
+
+在此类配置中，检测间隔固定（如每 200 次迭代），网络演化总迭代次数预设（如 20000 次），不引入窗口长度自适应机制。具体配置如下：
+
+\begin{itemize}
+    \item \textbf{配置 A0}：无动态生成（基准），不产生任何新概念，仅观测网络的能量演化与拓扑变化。
+    \item \textbf{配置 A1}：首现策略（first），仅当事件类型首次出现时生成概念。
+    \item \textbf{配置 A2}：全量策略（full），每个候选事件均生成对应概念。
+    \item \textbf{配置 A3}：频次阈值策略（frequency），事件全局出现次数达到阈值 \(\tau_f\) 时才生成概念。
+    \item \textbf{配置 A4}：自适应评分策略（adaptive），依据综合评分函数 \(\Psi(e)\)（式\eqref{eq:psi}）决定是否生成。
+\end{itemize}
+
+\subsection{多层窗口调度}
+
+多层调度核心特征：
+\begin{itemize}
+    \item 初始窗口长度 \(L_0\)（如 10000 次迭代）内仅积累候选事件，不生成任何概念；
+    \item 每个窗口结束时，根据当前网络状态（节点数、能量、新增速率）按式\eqref{eq:L_update}计算下一窗口长度；
+    \item 当下一窗口长度小于预设阈值 \(L_{\min}\) 时，演化自然终止，\textbf{无需预设总迭代次数}。
+\end{itemize}
+
+在此调度框架下，判断准则可\textbf{固定}为以下四种之一，也可\textbf{动态选择}：
+
+\begin{itemize}
+    \item \textbf{配置 B1}：多层调度 + 固定首现准则（first）
+    \item \textbf{配置 B2}：多层调度 + 固定全量准则（full）
+    \item \textbf{配置 B3}：多层调度 + 固定频次阈值准则（frequency）
+    \item \textbf{配置 B4}：多层调度 + 固定自适应评分准则（adaptive）
+    \item \textbf{配置 B5}：多层调度 + 准则动态选择（即按式\eqref{eq:strategy_select}根据网络状态自动切换准则），对应论文第 3 节的完整方案。
+\end{itemize}
+
+\subsection{各配置的比较目的}
+
+上述 10 种配置的系统性对比可实现以下评估目标：
+\begin{itemize}
+    \item 比较 \textbf{A1 vs B1}、\textbf{A2 vs B2}、\textbf{A3 vs B3}、\textbf{A4 vs B4}，可单独评估\textbf{多层窗口调度}的作用（控制判断准则相同，仅改变调度方式）。
+    \item 比较 \textbf{A1 vs A2 vs A3 vs A4}，可评估不同判断准则在固定间隔下的优劣。
+    \item 比较 \textbf{B1 vs B2 vs B3 vs B4 vs B5}，可评估在多层调度下，固定准则与动态准则的性能差异。
+    \item 比较 \textbf{B5 vs 所有其他配置}，可验证论文提出的\textbf{完全自适应策略}（窗口调度 + 准则动态选择）的综合优势。
+\end{itemize}
+
+此解耦设计确保了实验的完备性和可解释性，避免了“多层策略”一词的歧义。后续实验应严格按照上述 10 种配置分别运行，并记录每种配置下的窗口长度序列、生成概念数、能量收敛曲线、压缩势分布等关键指标。
 
 \end{document}
