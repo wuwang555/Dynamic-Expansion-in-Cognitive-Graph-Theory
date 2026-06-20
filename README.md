@@ -254,15 +254,12 @@ This work builds upon the original cognitive graph theory framework and extends 
 }
 ```
 
-We thank the original authors for their open‑source contributions, and all researchers who participated in discussions and testing.
-
 ---
 
 ## 📬 Contact and Feedback
 
 - **Author**: Mingjia Zeng
-- **Email**: 2024100846@qq.com
-- **Project Homepage**: [https://github.com/your-username/CognitiveGraph-Incremental](https://github.com/your-username/CognitiveGraph-Incremental)
+- **Email**: 2401620659@qq.com
 
 Issues and Pull Requests are welcome – together we can advance the theory of cognitive computation.
 

@@ -241,7 +241,7 @@ CognitiveGraph-Incremental/
 
 ```bibtex
 @article{zeng2026dynamic,
-  title={动态概念生成与认知图扩展的形式化框架},
+  title={A Formal Framework for Dynamic Concept Generation and Cognitive Graph Expansion},
   author={曾铭佳},
   journal={（待定）},
   year={2026}
@@ -255,15 +255,12 @@ CognitiveGraph-Incremental/
 }
 ```
 
-感谢原作者的开源贡献，以及所有参与讨论和测试的研究者。
-
 ---
 
 ## 📬 联系与反馈
 
 - **作者**：曾铭佳
-- **邮箱**：2024100846@qq.com
-- **项目主页**：[https://github.com/your-username/CognitiveGraph-Incremental](https://github.com/your-username/CognitiveGraph-Incremental)
+- **邮箱**：2401620659@qq.com
 
 欢迎提交 Issue 和 Pull Request，共同推动认知计算理论的发展。
 
