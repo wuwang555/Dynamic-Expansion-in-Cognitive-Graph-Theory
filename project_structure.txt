@@ -1,0 +1,91 @@
+CognitiveGraph-Incremental/
+│
+├── .gitignore
+├── README.md
+├── requirements.txt
+├── config.py                         # 全局配置（概念集、阈值、参数等）
+├── run_experiments.py                # 一键运行入口
+│
+├── logs/                             # 运行日志（可复现性校验）
+│   └── reproducibility_*.log
+│
+├── paper/                            # 论文相关文件
+│   ├── DynamiCcognitiveGraph.pdf
+│   └── DynamiCcognitiveGraph.tex
+│
+├── results/                          # 所有实验输出（仅展示一级目录，具体文件见各子目录）
+│   ├── experiment_summary_*.md       # 实验汇总说明
+│   ├── batch_experiments/            # 批量对比实验汇总（示例结果，含图表/配置/汇总）
+│   ├── algebra/                      # 代数验证结果
+│   ├── analysis/                     # 客观指标分析（阈值扫描、压缩势、Zipf 等）
+│   ├── comparison/                   # 动态生成对比结果
+│   ├── emergence/                    # 涌现检测详细记录
+│   ├── population/                   # 种群演化能量轨迹
+│   ├── semantic_network/             # 语义网络可视化
+│   └── visualizations/               # 认知网络演化图
+│
+└── src/                              # 核心源代码
+    ├── main.py                       # 程序入口
+    │
+    ├── algebra/                      # 代数结构模块
+    │   ├── __init__.py
+    │   ├── algebra_experiments.py
+    │   ├── cognitive_semigroup.py
+    │   ├── cognitive_symmetry.py
+    │   ├── group_action.py
+    │   ├── integration.py
+    │   └── lie_group_cognitive.py
+    │
+    ├── analysis/                     # 客观指标分析模块
+    │   ├── __init__.py
+    │   ├── analyze_wallas_phases.py
+    │   ├── benchmark_with_without_detection.py
+    │   ├── run_potential_analysis.py
+    │   ├── run_potential_analysis_en.py
+    │   ├── threshold_scan.py
+    │   └── threshold_scan_temp.json   # 临时缓存（可选）
+    │
+    ├── comparison/                   # 对比实验模块
+    │   ├── __init__.py
+    │   ├── batch_compare.py
+    │   └── compare_dynamic_generation.py
+    │
+    ├── core/                         # 核心认知图模型
+    │   ├── __init__.py
+    │   ├── cognitive_graph.py
+    │   ├── cognitive_states.py
+    │   └── semantic_network.py
+    │
+    ├── emergence/                    # 涌现检测与观察
+    │   ├── __init__.py
+    │   ├── detector_fixed.py
+    │   ├── metrics.py
+    │   ├── observer.py
+    │   ├── universe.py
+    │   └── universe_enhanced.py
+    │
+    ├── experiments/                  # 实验流程脚本
+    │   ├── __init__.py
+    │   ├── batch_experiments.py
+    │   ├── emergence_study_fixed.py
+    │   └── population_study.py
+    │
+    ├── figure_maker/                 # 可视化绘图工具
+    │   ├── 3D_Graph_show.py
+    │   ├── concept_compress_show2.py
+    │   ├── generate_cognitive_animation.py
+    │   ├── generate_cognitive_animation_3D.py
+    │   ├── generate_cognitive_animation_advanced.py
+    │   └── Graphical_Abstract.py
+    │
+    ├── models/                       # 对比模型实现（随机/Q-learning/预设算法）
+    │   ├── __init__.py
+    │   ├── enhanced_model.py
+    │   ├── qlearning_enhanced.py
+    │   └── random_network.py
+    │
+    └── utils/                        # 通用工具函数
+        ├── __init__.py
+        ├── analysis.py
+        ├── individual_variation.py
+        └── visualization.py

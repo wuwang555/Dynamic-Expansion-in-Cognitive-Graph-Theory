@@ -10,6 +10,8 @@ batch_compare.py
 
 import sys
 import json
+import time
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -221,4 +223,7 @@ def generate_text_report(df: pd.DataFrame, out_dir: Path):
 
 
 if __name__ == "__main__":
+    start_time=time.time()
     main()
+    end_time=time.time()
+    print(f"耗时{end_time-start_time}秒")
